@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SafeClaim Investigator — AI-Powered Insurance Claim Evidence Desk",
+  title: "Inspectra — Motor claim review",
   description:
-    "Evidence-based motor insurance investigation workstation. Trace every finding and every rupee to a photo, document line, or policy clause.",
+    "Review motor insurance claims by linking every photo, invoice line, and policy rule.",
 };
 
 export default function RootLayout({

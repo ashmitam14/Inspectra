@@ -16,21 +16,21 @@ export function formatBytes(bytes: number): string {
 
 export function formatConfidence(conf: number | null): string {
   if (conf === null || Number.isNaN(conf)) return "N/A";
-  return conf.toFixed(2);
+  return `${Math.round(conf * 100)}% sure`;
 }
 
 export function getStatusLabel(status: string): string {
   switch (status) {
     case "under_review":
-      return "Under Review";
+      return "Being reviewed";
     case "approved":
       return "Approved";
     case "partly_approved":
-      return "Partly Approved";
+      return "Partly approved";
     case "escalated":
       return "Escalated";
     default:
-      return "Needs Review";
+      return "Please check this";
   }
 }
 

@@ -65,7 +65,7 @@ export function CaseSummaryModal({
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4.5 w-4.5" />
             <span className="text-[13.5px] font-semibold">
-              Printable Case Summary — {claim.claimNumber}
+              Claim summary — {claim.claimNumber}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -93,18 +93,18 @@ export function CaseSummaryModal({
           {/* Letterhead */}
           <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-ink pb-4">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-widest text-ink-subtle">
-                SafeClaim Investigator · Motor Survey Case Dossier
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
+                Inspectra · Motor claim summary
               </div>
               <h2
                 id="case-summary-title"
                 className="text-[22px] font-bold tracking-tight text-ink mt-1"
               >
-                Claim Assessment Summary
+                Claim {claim.claimNumber}
               </h2>
               <div className="text-[12px] text-ink-muted mt-1 font-mono tabular-nums">
-                Claim No.: {claim.claimNumber} · Policy: {claim.insured.policyNumber}
-                {claim.isSampleData ? " · [SAMPLE DATA]" : ""}
+                Policy {claim.insured.policyNumber}
+                {claim.isSampleData ? " · Sample data" : ""}
               </div>
             </div>
 
@@ -155,8 +155,8 @@ export function CaseSummaryModal({
 
           {/* Financial Reconciliation Table */}
           <div>
-            <h3 className="text-[13px] font-bold uppercase tracking-wide text-ink mb-2">
-              1. Itemised Financial Assessment
+            <h3 className="text-[13px] font-semibold text-ink mb-2">
+              1. Bill and deductions
             </h3>
             <div className="overflow-x-auto rounded border border-rule">
               <table className="w-full text-[12px] border-collapse">
@@ -165,15 +165,24 @@ export function CaseSummaryModal({
                     <th className="px-3 py-2 font-semibold text-ink">Invoice Line</th>
                     <th className="px-3 py-2 font-semibold text-ink">Part Code</th>
                     <th className="px-3 py-2 font-semibold text-ink">Clause</th>
-                    <th className="px-3 py-2 font-semibold text-ink text-right">Billed</th>
+                    <th className="px-3 py-2 font-semibold text-ink text-right">Garage bill</th>
                     <th className="px-3 py-2 font-semibold text-ink text-right">Deducted</th>
-                    <th className="px-3 py-2 font-semibold text-ink text-right">Payable</th>
+                    <th className="px-3 py-2 font-semibold text-ink text-right">We can pay</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-rule">
                   {claim.invoiceItems.map((item) => (
                     <tr key={item.id}>
-                      <td className="px-3 py-2 font-medium text-ink">{item.description}</td>
+                      <td className="px-3 py-2 font-medium text-ink">
+                        <div>{item.description}</div>
+                        {item.deductionAmount > 0 && (
+                          <div className="text-[11px] text-ink-muted font-normal mt-0.5">
+                            {item.deductionReason?.trim()
+                              ? item.deductionReason
+                              : "No reason given — please check this before confirming."}
+                          </div>
+                        )}
+                      </td>
                       <td className="px-3 py-2 font-mono text-[11px] text-ink-muted">
                         {item.partCode ?? "Not found"}
                       </td>
@@ -195,7 +204,7 @@ export function CaseSummaryModal({
                 <tfoot>
                   <tr className="bg-canvas border-t-2 border-ink font-bold">
                     <td colSpan={3} className="px-3 py-2.5 text-ink">
-                      Reconciled Totals
+                      Reconciled totals
                     </td>
                     <td className="px-3 py-2.5 text-right font-mono tabular-nums">
                       {formatINR(claim.billedAmount)}
@@ -214,8 +223,8 @@ export function CaseSummaryModal({
 
           {/* Written Decision Rationale */}
           <div>
-            <h3 className="text-[13px] font-bold uppercase tracking-wide text-ink mb-2">
-              2. Investigator Rationale
+            <h3 className="text-[13px] font-semibold text-ink mb-2">
+              2. Reason for decision
             </h3>
             <div className="rounded border border-rule bg-canvas/60 p-3.5 text-[12.5px] leading-relaxed">
               {effectiveReason}
@@ -224,8 +233,8 @@ export function CaseSummaryModal({
 
           {/* Timeline & Flags */}
           <div>
-            <h3 className="text-[13px] font-bold uppercase tracking-wide text-ink mb-2">
-              3. Evidence Consistency Flags (Needs Review)
+            <h3 className="text-[13px] font-semibold text-ink mb-2">
+              3. Things to double-check
             </h3>
             <div className="space-y-1.5 text-[12px]">
               {claim.timelineWarnings.map((w) => (
@@ -243,7 +252,7 @@ export function CaseSummaryModal({
                 <div className="flex items-start gap-2 rounded border border-rule bg-canvas px-3 py-2">
                   <CheckCircle2 className="h-4 w-4 text-ink-subtle shrink-0 mt-0.5" />
                   <div>
-                    Odometer Reading: <strong>Not found</strong> (Check manually during workshop inspection).
+                    Odometer reading: <strong>Not found</strong>. Worth checking directly with the garage.
                   </div>
                 </div>
               )}
@@ -253,8 +262,8 @@ export function CaseSummaryModal({
           {/* Corrections Log */}
           {corrections.length > 0 && (
             <div>
-              <h3 className="text-[13px] font-bold uppercase tracking-wide text-ink mb-2">
-                4. Correction Audit Log ({corrections.length})
+              <h3 className="text-[13px] font-semibold text-ink mb-2">
+                4. Changes you made ({corrections.length})
               </h3>
               <ul className="divide-y divide-rule rounded border border-rule text-[11.5px]">
                 {corrections.map((c) => (

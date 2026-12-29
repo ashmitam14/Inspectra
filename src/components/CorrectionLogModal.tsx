@@ -28,7 +28,7 @@ export function CorrectionLogModal({
           <div className="flex items-center gap-2">
             <RotateCcw className="h-4 w-4" />
             <h2 id="corr-log-title" className="text-[13.5px] font-semibold">
-              Correction History & Training Data Export ({entries.length})
+              Changes you made ({entries.length})
             </h2>
           </div>
           <button
@@ -44,10 +44,7 @@ export function CorrectionLogModal({
         <div className="p-4 max-h-[60vh] overflow-y-auto">
           {entries.length === 0 ? (
             <div className="rounded border border-dashed border-rule bg-canvas p-8 text-center text-[12.5px] text-ink-muted">
-              No manual corrections recorded yet. Enable{" "}
-              <strong>Correction Mode</strong> in the Evidence Desk to drag/redraw
-              photo bounding boxes, rename parts, or edit extracted PDF values. Both
-              original and corrected values are preserved automatically.
+              No changes yet. Turn on <strong>Fix a mistake</strong> in Evidence to move or add boxes, rename parts, or edit document fields. Original values stay saved here.
             </div>
           ) : (
             <div className="overflow-x-auto rounded border border-rule">
@@ -88,7 +85,7 @@ export function CorrectionLogModal({
 
         <div className="flex items-center justify-between border-t border-rule bg-canvas px-4 py-3">
           <span className="text-[11.5px] text-ink-subtle">
-            Preserves originals for model evaluation & fine-tuning datasets.
+            Originals are kept so we can review changes later.
           </span>
           <button
             type="button"
@@ -96,7 +93,7 @@ export function CorrectionLogModal({
             className="inline-flex items-center gap-1.5 rounded-md bg-ink px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1E3156]"
           >
             <Download className="h-3.5 w-3.5" />
-            Export Training JSON
+            Download JSON
           </button>
         </div>
       </div>

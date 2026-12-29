@@ -20,7 +20,7 @@ export async function analyzeClaim(
 
   if (requiredMissing) {
     throw new Error(
-      "All 4 required evidence files must be uploaded and validated before running analysis."
+      "Please add all 4 required files before checking the claim."
     );
   }
 
@@ -40,8 +40,8 @@ export async function analyzeClaim(
       id: `photo-upload-${idx}`,
       label: file.name,
       url: file.objectUrl!,
-      capturedAt: "Upload timestamp · Check manually",
-      cameraMeta: "Uploaded image · EXIF not verified",
+      capturedAt: "Upload time · please check",
+      cameraMeta: "Uploaded photo · camera details not checked",
       width: 1200,
       height: 800,
     }));

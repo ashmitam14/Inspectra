@@ -198,6 +198,7 @@ export interface WaterfallStep {
   invoiceItemId?: string;
   clauseRef?: string;
   evidenceRef?: string;
+  reason?: string | null;
 }
 
 export interface CorrectionLogEntry {
@@ -258,7 +259,7 @@ export interface ClaimAnalysis {
     title: string;
     detail: string;
     severity: "amber" | "red";
-    statusLabel: "Needs Review";
+    statusLabel: string;
   }[];
   waterfall: {
     garageQuote: number;

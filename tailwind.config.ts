@@ -9,24 +9,29 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: "#F7F9FA",
+        canvas: "#F6F7F9",
         ink: {
-          DEFAULT: "#14213D",
-          muted: "#475569",
-          subtle: "#64748B",
+          DEFAULT: "#182230",
+          muted: "#475467",
+          subtle: "#667085",
+        },
+        link: {
+          DEFAULT: "#1E5AA8",
+          soft: "#EDF4FC",
+          border: "#B7D0EE",
         },
         accent: {
-          green: "#1B7F5B",
-          "green-soft": "#EAF5F0",
-          "green-border": "#B7DEC9",
-          red: "#C0362C",
-          "red-soft": "#FBECEB",
-          "red-border": "#E9BDB9",
-          amber: "#B7791F",
-          "amber-soft": "#FDF5E6",
-          "amber-border": "#EED29A",
+          green: "#186F50",
+          "green-soft": "#ECF6F2",
+          "green-border": "#BCE0D1",
+          red: "#B4362C",
+          "red-soft": "#FCEFED",
+          "red-border": "#ECC2BE",
+          amber: "#9A6716",
+          "amber-soft": "#FCF6EA",
+          "amber-border": "#EBD5A7",
         },
-        rule: "#DDE3EA",
+        rule: "#E2E6EC",
         paper: "#FFFFFF",
       },
       fontFamily: {

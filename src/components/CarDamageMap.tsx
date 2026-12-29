@@ -16,21 +16,21 @@ const CATEGORY_META: Record<
 > = {
   seen_and_billed: {
     label: "Seen & Billed",
-    dot: "bg-accent-green",
-    fill: "#1B7F5B",
-    stroke: "#0F5138",
+    dot: "bg-[#16A34A]",
+    fill: "#22A958",
+    stroke: "#15803D",
   },
   billed_not_seen: {
     label: "Billed but Not Seen",
-    dot: "bg-accent-amber",
-    fill: "#B7791F",
-    stroke: "#7C5214",
+    dot: "bg-[#F59E0B]",
+    fill: "#F5B82E",
+    stroke: "#B45309",
   },
   not_billed: {
     label: "Not Billed",
-    dot: "bg-[#64748B]",
+    dot: "bg-[#94A3B8]",
     fill: "#94A3B8",
-    stroke: "#475569",
+    stroke: "#64748B",
   },
 };
 
@@ -51,7 +51,7 @@ export function CarDamageMap({
     const part = getPart(zone);
     if (!part) return null;
     const isActive =
-      part.linkedInvoiceItemId &&
+      Boolean(part.linkedInvoiceItemId) &&
       part.linkedInvoiceItemId === activeInvoiceItemId;
     return {
       part,
@@ -69,51 +69,45 @@ export function CarDamageMap({
   return (
     <section
       aria-labelledby="damage-map-heading"
-      className="flex flex-col rounded-md border border-rule bg-paper p-3.5"
+      className="flex flex-col rounded-lg border border-[#DCE3EC] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] h-full"
     >
-      <div className="flex items-center gap-2 mb-2.5">
-        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-white tabular-nums">
-          3
-        </span>
-        <h2
-          id="damage-map-heading"
-          className="text-[13.5px] font-bold text-ink tracking-tight"
-        >
-          Car Damage Map
-        </h2>
-      </div>
+      <h2
+        id="damage-map-heading"
+        className="text-[14.5px] font-bold tracking-tight text-[#0F172A] mb-3"
+      >
+        Car Damage Map
+      </h2>
 
-      <div className="flex items-center gap-4 flex-1">
-        {/* Top-down technical blueprint sedan */}
+      <div className="flex items-center gap-4 flex-1 my-auto">
         <svg
           viewBox="0 0 110 185"
-          className="h-[146px] w-[88px] shrink-0"
+          className="h-[158px] w-[96px] shrink-0"
           role="img"
-          aria-label="Top-down technical car diagram showing damage status per part"
+          aria-label="Top-down car diagram showing damage status per part"
         >
           {/* Wheels */}
-          <rect x="10" y="34" width="9" height="26" rx="3" fill="#14213D" />
-          <rect x="91" y="34" width="9" height="26" rx="3" fill="#14213D" />
-          <rect x="10" y="122" width="9" height="26" rx="3" fill="#14213D" />
-          <rect x="91" y="122" width="9" height="26" rx="3" fill="#14213D" />
+          <rect x="9" y="34" width="10" height="27" rx="3" fill="#1E293B" />
+          <rect x="91" y="34" width="10" height="27" rx="3" fill="#1E293B" />
+          <rect x="9" y="122" width="10" height="27" rx="3" fill="#1E293B" />
+          <rect x="91" y="122" width="10" height="27" rx="3" fill="#1E293B" />
 
           {/* Side mirrors */}
           <path d="M 19 64 L 8 60 L 9 67 L 19 69 Z" fill="#CBD5E1" stroke="#475569" strokeWidth="1" />
           <path d="M 91 64 L 102 60 L 101 67 L 91 69 Z" fill="#CBD5E1" stroke="#475569" strokeWidth="1" />
 
-          {/* Main body shell */}
+          {/* Body shell */}
           <path
             d="M 27 14 Q 55 4 83 14 Q 93 22 93 40 L 93 146 Q 93 166 80 174 Q 55 180 30 174 Q 17 166 17 146 L 17 40 Q 17 22 27 14 Z"
             fill="#F1F5F9"
             stroke="#334155"
-            strokeWidth="1.5"
+            strokeWidth="1.4"
           />
 
           {/* Hood */}
           <path
             d="M 26 24 Q 55 16 84 24 L 81 58 Q 55 54 29 58 Z"
             fill="#E2E8F0"
-            stroke="#64748B"
+            stroke="#94A3B8"
             strokeWidth="1"
           />
 
@@ -131,7 +125,7 @@ export function CarDamageMap({
             height="48"
             rx="6"
             fill="#FFFFFF"
-            stroke="#64748B"
+            stroke="#94A3B8"
             strokeWidth="1"
           />
 
@@ -141,21 +135,20 @@ export function CarDamageMap({
             fill="#334155"
           />
 
-          {/* Trunk lid */}
+          {/* Trunk */}
           <path
             d="M 27 152 Q 55 157 83 152 L 80 169 Q 55 174 30 169 Z"
             fill="#E2E8F0"
-            stroke="#64748B"
+            stroke="#94A3B8"
             strokeWidth="1"
           />
 
-          {/* Interactive Zone: Front Bumper */}
           {frontBumper && (
             <path
               d="M 25 13 Q 55 5 85 13 L 82 22 Q 55 16 28 22 Z"
               fill={frontBumper.fill}
-              stroke={frontBumper.isActive ? "#14213D" : frontBumper.stroke}
-              strokeWidth={frontBumper.isActive ? 2.5 : 1.2}
+              stroke={frontBumper.isActive ? "#13294B" : frontBumper.stroke}
+              strokeWidth={frontBumper.isActive ? 2.4 : 1.1}
               className="cursor-pointer transition-opacity hover:opacity-85"
               onClick={() => onSelectPart(frontBumper.part)}
               onMouseEnter={() => setHoveredPart(frontBumper.part)}
@@ -165,7 +158,6 @@ export function CarDamageMap({
             </path>
           )}
 
-          {/* Interactive Zone: Radiator Support */}
           {radiator && (
             <rect
               x="40"
@@ -174,7 +166,7 @@ export function CarDamageMap({
               height="10"
               rx="2"
               fill={radiator.fill}
-              stroke={radiator.isActive ? "#14213D" : radiator.stroke}
+              stroke={radiator.isActive ? "#13294B" : radiator.stroke}
               strokeWidth={radiator.isActive ? 2.2 : 1}
               className="cursor-pointer transition-opacity hover:opacity-85"
               onClick={() => onSelectPart(radiator.part)}
@@ -185,12 +177,11 @@ export function CarDamageMap({
             </rect>
           )}
 
-          {/* Interactive Zone: Headlight RH */}
           {headlightRH && (
             <path
               d="M 72 17 L 86 22 L 84 31 L 70 26 Z"
               fill={headlightRH.fill}
-              stroke={headlightRH.isActive ? "#14213D" : headlightRH.stroke}
+              stroke={headlightRH.isActive ? "#13294B" : headlightRH.stroke}
               strokeWidth={headlightRH.isActive ? 2.4 : 1.1}
               className="cursor-pointer transition-opacity hover:opacity-85"
               onClick={() => onSelectPart(headlightRH.part)}
@@ -201,12 +192,11 @@ export function CarDamageMap({
             </path>
           )}
 
-          {/* Interactive Zone: Right Fender */}
           {fenderRH && (
             <path
-              d="M 86 30 L 95 36 L 95 62 L 86 58 Z"
+              d="M 86 30 L 96 36 L 96 66 L 86 60 Z"
               fill={fenderRH.fill}
-              stroke={fenderRH.isActive ? "#14213D" : fenderRH.stroke}
+              stroke={fenderRH.isActive ? "#13294B" : fenderRH.stroke}
               strokeWidth={fenderRH.isActive ? 2.4 : 1.1}
               className="cursor-pointer transition-opacity hover:opacity-85"
               onClick={() => onSelectPart(fenderRH.part)}
@@ -217,16 +207,15 @@ export function CarDamageMap({
             </path>
           )}
 
-          {/* Interactive Zone: Left Door Trim (Not Billed) */}
           {doorLH && (
             <rect
-              x="14"
+              x="12"
               y="76"
-              width="7"
+              width="9"
               height="38"
               rx="2"
               fill={doorLH.fill}
-              stroke={doorLH.isActive ? "#14213D" : doorLH.stroke}
+              stroke={doorLH.isActive ? "#13294B" : doorLH.stroke}
               strokeWidth={doorLH.isActive ? 2.2 : 1.1}
               className="cursor-pointer transition-opacity hover:opacity-85"
               onClick={() => onSelectPart(doorLH.part)}
@@ -236,56 +225,32 @@ export function CarDamageMap({
               <title>{doorLH.part.name}</title>
             </rect>
           )}
-
-          {/* Compass labels */}
-          <text x="55" y="10" textAnchor="middle" fontSize="6.5" fill="#64748B" fontFamily="IBM Plex Mono, monospace">
-            FRONT
-          </text>
-          <text x="55" y="183" textAnchor="middle" fontSize="6.5" fill="#64748B" fontFamily="IBM Plex Mono, monospace">
-            REAR
-          </text>
         </svg>
 
-        {/* Legend with exact counts & interactive selection */}
         <div className="flex-1 min-w-0 space-y-2.5">
           {(["seen_and_billed", "billed_not_seen", "not_billed"] as const).map(
             (cat) => {
               const meta = CATEGORY_META[cat];
               const count = countByCat(cat);
               return (
-                <div key={cat} className="flex items-start gap-2 text-[12px]">
+                <div key={cat} className="flex items-center gap-2 text-[13px]">
                   <span
-                    className={clsx(
-                      "mt-1 h-2.5 w-2.5 shrink-0 rounded-full",
-                      meta.dot
-                    )}
+                    className={clsx("h-3 w-3 shrink-0 rounded-sm", meta.dot)}
                     aria-hidden="true"
                   />
-                  <div className="leading-tight">
-                    <span className="font-semibold text-ink">
-                      {meta.label}
-                    </span>{" "}
-                    <span className="font-mono text-[11.5px] text-ink-subtle tabular-nums">
-                      ({count})
-                    </span>
-                  </div>
+                  <span className="font-medium text-[#1E293B]">
+                    {meta.label} ({count})
+                  </span>
                 </div>
               );
             }
           )}
-
-          <div className="pt-1.5 border-t border-rule text-[11px] text-ink-muted leading-snug min-h-[34px]">
-            {hoveredPart ? (
-              <>
-                <span className="font-semibold text-ink">
-                  {hoveredPart.name}:
-                </span>{" "}
-                {hoveredPart.note}
-              </>
-            ) : (
-              "Click any highlighted vehicle zone to trace it to the photo and invoice line."
-            )}
-          </div>
+          {hoveredPart && (
+            <p className="pt-1.5 border-t border-[#E2E8F0] text-[11.5px] text-[#475569] leading-snug">
+              <strong className="text-[#0F172A]">{hoveredPart.name}:</strong>{" "}
+              {hoveredPart.note}
+            </p>
+          )}
         </div>
       </div>
     </section>

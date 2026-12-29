@@ -68,9 +68,9 @@ export function CaseHistoryView({
     <div className="p-5 max-w-[1260px] space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-rule pb-3">
         <div>
-          <h2 className="text-[19px] font-bold text-ink">Case History</h2>
-          <p className="text-[12.5px] text-ink-muted">
-            Prior assigned motor claims and recorded investigator decisions (sample data).
+          <h2 className="text-[19px] font-semibold text-ink">Case history</h2>
+          <p className="text-[13px] text-ink-muted">
+            Past motor claims and saved decisions (sample data).
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -90,10 +90,10 @@ export function CaseHistoryView({
             aria-label="Filter by claim status"
             className="rounded-md border border-rule bg-paper px-2.5 py-1.5 text-[12.5px] text-ink"
           >
-            <option value="all">All Statuses</option>
-            <option value="under_review">Under Review</option>
+            <option value="all">All statuses</option>
+            <option value="under_review">Being reviewed</option>
             <option value="approved">Approved</option>
-            <option value="partly_approved">Partly Approved</option>
+            <option value="partly_approved">Partly approved</option>
             <option value="escalated">Escalated</option>
           </select>
         </div>
@@ -142,7 +142,7 @@ export function CaseHistoryView({
                     onClick={() => onOpenClaim(c.claimNumber)}
                     className="inline-flex items-center gap-1 rounded border border-rule bg-paper px-2.5 py-1 text-[11.5px] font-semibold text-ink hover:border-ink"
                   >
-                    Open Desk
+                    Open claim
                     <ArrowRight className="h-3 w-3" />
                   </button>
                 </td>
@@ -176,9 +176,9 @@ export function ReportsView({
   return (
     <div className="p-5 max-w-[1060px] space-y-5">
       <div className="border-b border-rule pb-3">
-        <h2 className="text-[19px] font-bold text-ink">Reports & Exports</h2>
-        <p className="text-[12.5px] text-ink-muted">
-          Download audit-ready case dossiers and investigator correction logs.
+        <h2 className="text-[19px] font-semibold text-ink">Reports</h2>
+        <p className="text-[13px] text-ink-muted">
+          Print claim summaries or download the changes you&apos;ve made.
         </p>
       </div>
 
@@ -186,7 +186,7 @@ export function ReportsView({
         <div className="rounded-md border border-rule bg-paper p-4 space-y-3">
           <div className="flex items-center gap-2 text-ink font-bold text-[14px]">
             <FileBarChart2 className="h-4.5 w-4.5 text-accent-green" />
-            Printable Case Summary — {claim.claimNumber}
+            Claim summary · {claim.claimNumber}
           </div>
           <p className="text-[12.5px] text-ink-muted leading-snug">
             Includes vehicle details, decision stamp, itemised rupee reconciliation ({formatINR(claim.billedAmount)} → {formatINR(claim.payableAmount)}), timeline consistency flags, and written rationale.
@@ -196,14 +196,14 @@ export function ReportsView({
             onClick={onOpenSummary}
             className="inline-flex items-center gap-1.5 rounded-md bg-accent-green px-3.5 py-2 text-[12.5px] font-semibold text-white hover:bg-[#16684A]"
           >
-            Preview & Print Report
+            Print summary
           </button>
         </div>
 
         <div className="rounded-md border border-rule bg-paper p-4 space-y-3">
           <div className="flex items-center gap-2 text-ink font-bold text-[14px]">
             <Download className="h-4.5 w-4.5 text-ink" />
-            Correction Training Dataset (JSON)
+            Changes you made (JSON)
           </div>
           <p className="text-[12.5px] text-ink-muted leading-snug">
             Export {correctionsCount} preserved original-vs-corrected annotations and extracted fields to benchmark and fine-tune downstream inspection models.
@@ -213,7 +213,7 @@ export function ReportsView({
             onClick={onExportCorrections}
             className="inline-flex items-center gap-1.5 rounded-md border border-ink bg-paper px-3.5 py-2 text-[12.5px] font-semibold text-ink hover:bg-canvas"
           >
-            Download JSON Dataset
+            Download JSON
           </button>
         </div>
       </div>
@@ -227,7 +227,7 @@ export function SettingsView({ claim }: { claim: ClaimAnalysis }) {
       <div className="border-b border-rule pb-3">
         <h2 className="text-[19px] font-bold text-ink flex items-center gap-2">
           <Sliders className="h-4.5 w-4.5" />
-          Investigator Settings
+          Settings
         </h2>
         <p className="text-[12.5px] text-ink-muted">
           Local workstation preferences and backend integration status.
@@ -261,12 +261,12 @@ export function SettingsView({ claim }: { claim: ClaimAnalysis }) {
 
         <div className="p-4 flex items-center justify-between gap-4">
           <div>
-            <div className="font-semibold text-ink">Manual Review Confidence Threshold</div>
+            <div className="font-semibold text-ink">When we ask you to double-check</div>
             <div className="text-[12px] text-ink-muted">
-              Detections and extracted fields below 0.85 display &ldquo;Check manually&rdquo;.
+              Anything below 85% sure shows &ldquo;Please check this&rdquo;.
             </div>
           </div>
-          <span className="font-mono font-bold text-ink tabular-nums">0.85</span>
+          <span className="font-mono font-semibold text-ink tabular-nums">85%</span>
         </div>
       </div>
     </div>
@@ -279,30 +279,30 @@ export function HelpView() {
       <div className="border-b border-rule pb-3">
         <h2 className="text-[19px] font-bold text-ink flex items-center gap-2">
           <HelpCircle className="h-4.5 w-4.5" />
-          Evidence Desk Guide
+          Help
         </h2>
         <p className="text-[12.5px] text-ink-muted">
-          Core principles of the SafeClaim Investigator workstation.
+          How to use SafeClaim to review a claim quickly and clearly.
         </p>
       </div>
 
       <div className="space-y-3 text-[13px]">
         {[
           {
-            title: "Trace every finding and rupee",
-            body: "Click any invoice line in the Evidence Desk to highlight the matching bounding box on the vehicle photograph and the applicable policy clause, connected by the thin Evidence Thread.",
+            title: "Click any part or invoice line",
+            body: "Selecting an invoice line highlights the matching box on the photo and the policy rule used in the same blue colour, so you can check them side by side.",
           },
           {
-            title: "Never declare fraud automatically",
-            body: "Timeline discrepancies, low-confidence matches, and missing documents are always labelled \"Needs Review\" or \"Check manually\". Final determination rests with the investigator.",
+            title: "We never call fraud automatically",
+            body: "Date mismatches, missing details, or low-confidence reads say \"Please check this\" or \"Not found\". You make the final call.",
           },
           {
-            title: "Correction Mode preserves originals",
-            body: "Toggle Correction Mode to drag or redraw Konva bounding boxes, rename detected parts, or edit extracted PDF fields. Originals remain intact and export cleanly to JSON.",
+            title: "Fix a mistake keeps originals",
+            body: "Turn on Fix a mistake to move or add boxes, rename parts, or edit extracted fields. Original values stay saved in the change log.",
           },
           {
             title: "Missing values read \"Not found\"",
-            body: "Fields absent from source documents (such as Odometer Reading or Aftermarket Endorsement) explicitly show \"Not found\" instead of placeholder or guessed numbers.",
+            body: "If something isn't in the documents (like the odometer reading), we say \"Not found\" instead of guessing.",
           },
         ].map((item) => (
           <div key={item.title} className="rounded-md border border-rule bg-paper p-4">

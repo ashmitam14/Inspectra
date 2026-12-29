@@ -10,8 +10,8 @@
 @layer base {
   html,
   body {
-    background-color: #f7f9fa;
-    color: #14213d;
+    background-color: #f6f7f9;
+    color: #182230;
     font-family: var(--font-ibm-plex-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -19,7 +19,7 @@
 
   /* Consistent accessible keyboard focus */
   *:focus-visible {
-    outline: 2px solid #14213d;
+    outline: 2px solid #1e5aa8;
     outline-offset: 2px;
   }
 

@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useState } from "react";
 import dynamic from "next/dynamic";
-import { Pencil, RotateCcw, Loader2, AlertCircle } from "lucide-react";
-import clsx from "clsx";
+import { Loader2 } from "lucide-react";
 import type {
   CaseDecisionRecord,
   ClaimAnalysis,
@@ -24,14 +23,13 @@ import {
   getSampleClaimAnalysis,
 } from "@/lib/mockClaim";
 import { analyzeClaim } from "@/lib/analyzeClaim";
-import { Sidebar, type NavSection } from "./Sidebar";
+import { TopNavBar, type NavSection } from "./TopNavBar";
 import { TopClaimHeader } from "./TopClaimHeader";
 import { ClaimIntakePanel } from "./ClaimIntakePanel";
 import {
   DocumentEvidencePanel,
   type PdfHighlightRequest,
 } from "./DocumentEvidencePanel";
-import { EvidenceThreadOverlay } from "./EvidenceThreadOverlay";
 import { CarDamageMap } from "./CarDamageMap";
 import { ContradictionTimeline } from "./ContradictionTimeline";
 import { RupeeWaterfall } from "./RupeeWaterfall";
@@ -46,13 +44,12 @@ import {
   SettingsView,
 } from "./SecondaryViews";
 
-// Client-only dynamic imports for Konva canvas & react-pdf
 const EvidencePhotoViewer = dynamic(() => import("./EvidencePhotoViewer"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[340px] w-full items-center justify-center bg-[#1E2530] text-[12.5px] text-white/80 gap-2">
+    <div className="flex h-[360px] w-full items-center justify-center rounded-lg border border-[#DCE3EC] bg-white text-[12.5px] text-[#475569] gap-2">
       <Loader2 className="h-4 w-4 animate-spin" />
-      Initialising photo viewer…
+      Loading photo viewer…
     </div>
   ),
 });
@@ -60,11 +57,6 @@ const EvidencePhotoViewer = dynamic(() => import("./EvidencePhotoViewer"), {
 const DocumentPdfModal = dynamic(() => import("./DocumentPdfModal"), {
   ssr: false,
 });
-
-interface AnchorPoint {
-  x: number;
-  y: number;
-}
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
@@ -83,7 +75,6 @@ export function InvestigatorWorkspace() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
 
-  // Active Evidence Desk selection state
   const [activePhotoId, setActivePhotoId] = useState<string>("photo-main");
   const [activeDocTab, setActiveDocTab] = useState<DocumentKind>("policy");
   const [selectedInvoiceItemId, setSelectedInvoiceItemId] = useState<
@@ -96,47 +87,24 @@ export function InvestigatorWorkspace() {
     "clause-12-3"
   );
 
-  // Correction Mode & preserved audit log
   const [correctionMode, setCorrectionMode] = useState(false);
   const [corrections, setCorrections] = useState<CorrectionLogEntry[]>([]);
   const [showCorrectionLog, setShowCorrectionLog] = useState(false);
 
-  // PDF Modal
   const [pdfRequest, setPdfRequest] = useState<PdfHighlightRequest | null>(
     null
   );
 
-  // Decision & Printable Summary
   const [selectedDecision, setSelectedDecision] = useState<DecisionType | null>(
     null
   );
   const [decisionReason, setDecisionReason] = useState(
-    "Headlight covered pending OEM part invoice. Other items excluded per policy terms."
+    "Headlight covered. Other items excluded per policy terms."
   );
   const [recordedDecision, setRecordedDecision] =
     useState<CaseDecisionRecord | null>(null);
   const [showSummaryModal, setShowSummaryModal] = useState(false);
 
-  // Evidence Thread DOM anchors
-  const evidenceOverlayRef = useRef<HTMLDivElement | null>(null);
-  const [overlaySize, setOverlaySize] = useState({ width: 0, height: 0 });
-  const [photoAnchor, setPhotoAnchor] = useState<AnchorPoint | null>(null);
-  const [clauseAnchor, setClauseAnchor] = useState<AnchorPoint | null>(null);
-  const [invoiceAnchor, setInvoiceAnchor] = useState<AnchorPoint | null>(null);
-
-  useEffect(() => {
-    const el = evidenceOverlayRef.current;
-    if (!el) return;
-    const measure = () => {
-      setOverlaySize({ width: el.clientWidth, height: el.clientHeight });
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [viewMode, activeSection]);
-
-  // File intake validation & progress simulation
   const handleFilesSelected = useCallback(
     (slotId: UploadSlotId, fileList: FileList | null) => {
       if (!fileList || fileList.length === 0) return;
@@ -147,7 +115,8 @@ export function InvestigatorWorkspace() {
       const incoming = Array.from(fileList).map((file) => {
         const isPdfSlot = slot.accept.includes("pdf");
         const lowerName = file.name.toLowerCase();
-        const isPdf = file.type === "application/pdf" || lowerName.endsWith(".pdf");
+        const isPdf =
+          file.type === "application/pdf" || lowerName.endsWith(".pdf");
         const isImg =
           file.type.startsWith("image/") ||
           /\.(jpg|jpeg|png|webp|svg)$/i.test(lowerName);
@@ -155,13 +124,14 @@ export function InvestigatorWorkspace() {
         let errorMessage: string | undefined;
         if (file.size === 0) {
           errorMessage =
-            "File is empty or unreadable (0 bytes). Please upload a valid file.";
+            "That file looks empty (0 bytes). Try uploading a different copy.";
         } else if (file.size > MAX_FILE_BYTES) {
-          errorMessage = "File exceeds the 20 MB limit. Compress and retry.";
+          errorMessage =
+            "That file is over 20 MB. Please upload a smaller version.";
         } else if (isPdfSlot && !isPdf) {
-          errorMessage = `Unsupported file "${file.name}". Please upload a PDF document.`;
+          errorMessage = `"${file.name}" isn't a PDF. Please choose a PDF file.`;
         } else if (!isPdfSlot && !isImg) {
-          errorMessage = `Unsupported file "${file.name}". Upload JPG, PNG, or WEBP.`;
+          errorMessage = `"${file.name}" isn't an image. Upload a JPG, PNG, or WEBP.`;
         }
 
         return {
@@ -172,7 +142,8 @@ export function InvestigatorWorkspace() {
           progress: errorMessage ? 100 : 25,
           status: errorMessage ? ("error" as const) : ("uploading" as const),
           errorMessage,
-          objectUrl: !errorMessage && isImg ? URL.createObjectURL(file) : undefined,
+          objectUrl:
+            !errorMessage && isImg ? URL.createObjectURL(file) : undefined,
         };
       });
 
@@ -183,7 +154,10 @@ export function InvestigatorWorkspace() {
             return {
               ...s,
               files: [
-                ...s.files.filter((f) => !f.isSample || incoming.some((i) => i.status === "error")),
+                ...s.files.filter(
+                  (f) =>
+                    !f.isSample || incoming.some((i) => i.status === "error")
+                ),
                 ...incoming,
               ],
             };
@@ -192,7 +166,6 @@ export function InvestigatorWorkspace() {
         })
       );
 
-      // Animate progress for valid uploaded files
       const validIds = incoming
         .filter((f) => f.status === "uploading")
         .map((f) => f.id);
@@ -257,14 +230,13 @@ export function InvestigatorWorkspace() {
       setActiveSection("evidence_desk");
     } catch (err) {
       setAnalyzeError(
-        err instanceof Error ? err.message : "Failed to analyse claim files."
+        err instanceof Error ? err.message : "Couldn't check those files."
       );
     } finally {
       setIsAnalyzing(false);
     }
   };
 
-  // Linked selection: Invoice -> Photo Box + Policy Clause
   const handleSelectInvoiceItem = useCallback((item: InvoiceLineItem) => {
     setSelectedInvoiceItemId(item.id);
     if (item.linkedAnnotationId) {
@@ -278,7 +250,6 @@ export function InvestigatorWorkspace() {
     }
   }, []);
 
-  // Linked selection: Photo Box -> Invoice Item + Policy Clause
   const handleSelectAnnotation = useCallback(
     (annId: string) => {
       setSelectedAnnotationId(annId);
@@ -289,7 +260,6 @@ export function InvestigatorWorkspace() {
     [claim.annotations]
   );
 
-  // Linked selection: Car Damage Map -> Annotation + Invoice
   const handleSelectMapPart = useCallback(
     (part: DamageMapPart) => {
       if (part.linkedInvoiceItemId) {
@@ -304,7 +274,6 @@ export function InvestigatorWorkspace() {
     [claim.invoiceItems, handleSelectAnnotation, handleSelectInvoiceItem]
   );
 
-  // Linked selection: Waterfall step -> Invoice item
   const handleSelectWaterfallStep = useCallback(
     (step: WaterfallStep) => {
       if (!step.invoiceItemId) return;
@@ -314,7 +283,6 @@ export function InvestigatorWorkspace() {
     [claim.invoiceItems, handleSelectInvoiceItem]
   );
 
-  // Correction Mode: update Konva annotation & log original
   const handleUpdateAnnotation = useCallback(
     (
       id: string,
@@ -353,7 +321,7 @@ export function InvestigatorWorkspace() {
               timestamp: new Date().toISOString(),
               targetType: "annotation",
               targetId: id,
-              fieldLabel: `Photo Box Label`,
+              fieldLabel: "Photo box label",
               originalValue: original.partName,
               correctedValue: patch.partName!,
               investigator: prev.investigator.name,
@@ -363,7 +331,7 @@ export function InvestigatorWorkspace() {
                 !(
                   entry.targetType === "annotation" &&
                   entry.targetId === id &&
-                  entry.fieldLabel === "Photo Box Label"
+                  entry.fieldLabel === "Photo box label"
                 )
             ),
           ]);
@@ -376,7 +344,7 @@ export function InvestigatorWorkspace() {
               timestamp: new Date().toISOString(),
               targetType: "annotation",
               targetId: id,
-              fieldLabel: `${updated.partName} Severity`,
+              fieldLabel: `${updated.partName} severity`,
               originalValue: original.severity,
               correctedValue: patch.severity!,
               investigator: prev.investigator.name,
@@ -394,27 +362,30 @@ export function InvestigatorWorkspace() {
     []
   );
 
-  const handleAddAnnotation = useCallback((ann: Omit<DamageAnnotation, "id">) => {
-    const newId = `ann-manual-${Date.now()}`;
-    setClaim((prev) => ({
-      ...prev,
-      annotations: [...prev.annotations, { ...ann, id: newId }],
-    }));
-    setSelectedAnnotationId(newId);
-    setCorrections((log) => [
-      {
-        id: `corr-${Date.now()}`,
-        timestamp: new Date().toISOString(),
-        targetType: "annotation",
-        targetId: newId,
-        fieldLabel: "Added Bounding Box",
-        originalValue: "None",
-        correctedValue: `${ann.partName} (${ann.severity})`,
-        investigator: claim.investigator.name,
-      },
-      ...log,
-    ]);
-  }, [claim.investigator.name]);
+  const handleAddAnnotation = useCallback(
+    (ann: Omit<DamageAnnotation, "id">) => {
+      const newId = `ann-manual-${Date.now()}`;
+      setClaim((prev) => ({
+        ...prev,
+        annotations: [...prev.annotations, { ...ann, id: newId }],
+      }));
+      setSelectedAnnotationId(newId);
+      setCorrections((log) => [
+        {
+          id: `corr-${Date.now()}`,
+          timestamp: new Date().toISOString(),
+          targetType: "annotation",
+          targetId: newId,
+          fieldLabel: "Added box",
+          originalValue: "None",
+          correctedValue: `${ann.partName} (${ann.severity})`,
+          investigator: claim.investigator.name,
+        },
+        ...log,
+      ]);
+    },
+    [claim.investigator.name]
+  );
 
   const handleEditExtractedField = useCallback(
     (kind: "policy" | "police_report", fieldId: string, newValue: string) => {
@@ -476,7 +447,7 @@ export function InvestigatorWorkspace() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${claim.claimNumber}-corrections-training-data.json`;
+    a.download = `${claim.claimNumber}-changes.json`;
     a.click();
     URL.revokeObjectURL(url);
   }, [claim, corrections]);
@@ -502,54 +473,51 @@ export function InvestigatorWorkspace() {
         : "partly_approved"
     : claim.status;
 
-  const activeAnnotation = claim.annotations.find(
-    (a) => a.id === selectedAnnotationId
-  );
-  const threadColor =
-    activeAnnotation?.severity === "severe"
-      ? "#C0362C"
-      : activeAnnotation?.severity === "mild"
-        ? "#B7791F"
-        : "#1B7F5B";
+  const jumpToDecision = () => {
+    setActiveSection("evidence_desk");
+    setViewMode("desk");
+    window.setTimeout(() => {
+      document
+        .getElementById("decision-panel")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+  };
 
   return (
-    <div className="min-h-screen flex bg-canvas text-ink">
-      <Sidebar
+    <div className="min-h-screen flex flex-col bg-[#EEF2F6] text-[#0F172A]">
+      <TopNavBar
         activeSection={activeSection}
         onSelectSection={(sec) => {
           setActiveSection(sec);
           if (sec === "evidence_desk") setViewMode("desk");
         }}
         investigatorName={claim.investigator.name}
-        investigatorRole={claim.investigator.role}
+        isSampleData={claim.isSampleData}
+        onAlertClick={() => {
+          setActiveSection("evidence_desk");
+          setViewMode("desk");
+          window.setTimeout(() => {
+            document
+              .getElementById("timeline-heading")
+              ?.scrollIntoView({ behavior: "smooth", block: "center" });
+          }, 60);
+        }}
         mobileOpen={mobileMenuOpen}
+        onToggleMobile={() => setMobileMenuOpen((v) => !v)}
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
-      <div className="flex-1 min-w-0 flex flex-col">
-        <TopClaimHeader
-          claim={claim}
-          activeStatus={activeStatus}
-          viewMode={viewMode}
-          onSwitchView={(mode) => {
-            setActiveSection("evidence_desk");
-            setViewMode(mode);
-          }}
-          onJumpToDecision={() => {
-            setActiveSection("evidence_desk");
-            setViewMode("desk");
-            window.setTimeout(() => {
-              document
-                .getElementById("decision-panel")
-                ?.scrollIntoView({ behavior: "smooth", block: "center" });
-            }, 60);
-          }}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          hasDecision={Boolean(recordedDecision)}
-        />
+      <TopClaimHeader
+        claim={claim}
+        activeStatus={activeStatus}
+        onBackToClaims={() => setActiveSection("case_history")}
+        onJumpToDecision={jumpToDecision}
+        hasDecision={Boolean(recordedDecision)}
+      />
 
-        <main className="flex-1 min-w-0 no-print">
-          {activeSection === "case_history" ? (
+      <main className="flex-1 min-w-0 no-print">
+        {activeSection === "case_history" ? (
+          <div className="mx-auto max-w-[1440px]">
             <CaseHistoryView
               cases={SAMPLE_CASE_HISTORY}
               onOpenClaim={() => {
@@ -557,18 +525,39 @@ export function InvestigatorWorkspace() {
                 setViewMode("desk");
               }}
             />
-          ) : activeSection === "reports" ? (
+          </div>
+        ) : activeSection === "reports" ? (
+          <div className="mx-auto max-w-[1440px]">
             <ReportsView
               claim={claim}
               correctionsCount={corrections.length}
               onExportCorrections={handleExportCorrectionsJson}
               onOpenSummary={() => setShowSummaryModal(true)}
             />
-          ) : activeSection === "settings" ? (
+          </div>
+        ) : activeSection === "settings" ? (
+          <div className="mx-auto max-w-[1440px]">
             <SettingsView claim={claim} />
-          ) : activeSection === "help" ? (
+          </div>
+        ) : activeSection === "help" ? (
+          <div className="mx-auto max-w-[1440px]">
             <HelpView />
-          ) : viewMode === "intake" ? (
+          </div>
+        ) : viewMode === "intake" ? (
+          <ClaimIntakePanel
+            slots={slots}
+            onFilesSelected={handleFilesSelected}
+            onRemoveFile={handleRemoveFile}
+            onAnalyseClaim={handleAnalyseClaim}
+            isAnalyzing={isAnalyzing}
+            analyzeError={analyzeError}
+            layout="full"
+            onCancel={() => setViewMode("desk")}
+            onLoadSampleFiles={() => setSlots(createInitialUploadSlots())}
+          />
+        ) : (
+          <div className="mx-auto max-w-[1440px] px-4 md:px-5 py-3.5 space-y-3.5">
+            {/* Collapsed Claim Intake strip */}
             <ClaimIntakePanel
               slots={slots}
               onFilesSelected={handleFilesSelected}
@@ -576,191 +565,81 @@ export function InvestigatorWorkspace() {
               onAnalyseClaim={handleAnalyseClaim}
               isAnalyzing={isAnalyzing}
               analyzeError={analyzeError}
-              layout="full"
-              onLoadSampleFiles={() => setSlots(createInitialUploadSlots())}
+              layout="collapsed"
+              onExpand={() => setViewMode("intake")}
+              correctionMode={correctionMode}
+              onToggleCorrectionMode={() => setCorrectionMode((v) => !v)}
+              correctionsCount={corrections.length}
+              onOpenCorrectionLog={() => setShowCorrectionLog(true)}
             />
-          ) : (
-            /* Main Evidence Desk Dashboard (1440–1536px optimal, tablet responsive) */
-            <div className="p-3 md:p-4 space-y-3 max-w-[1560px] mx-auto">
-              {/* Top Row: Claim Intake Rail + Evidence Desk + Middle Analytics */}
-              <div className="grid grid-cols-1 xl:grid-cols-[248px_1fr] gap-3 items-start">
-                {/* Left Intake Case-File Rail */}
-                <ClaimIntakePanel
-                  slots={slots}
-                  onFilesSelected={handleFilesSelected}
-                  onRemoveFile={handleRemoveFile}
-                  onAnalyseClaim={handleAnalyseClaim}
-                  isAnalyzing={isAnalyzing}
-                  analyzeError={analyzeError}
-                  layout="rail"
-                />
 
-                {/* Right Main Column: Evidence Desk + 3 Signature Analytics Panels */}
-                <div className="space-y-3 min-w-0">
-                  {/* Section 2: Evidence Desk */}
-                  <section
-                    aria-labelledby="evidence-desk-heading"
-                    className="rounded-md border border-rule bg-paper overflow-hidden"
-                  >
-                    {/* Section header toolbar */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 border-b border-rule bg-paper">
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent-green text-[11px] font-bold text-white tabular-nums">
-                          2
-                        </span>
-                        <h2
-                          id="evidence-desk-heading"
-                          className="text-[14px] font-bold text-ink tracking-tight"
-                        >
-                          Evidence Desk
-                        </h2>
-                        <span className="hidden md:inline text-[11.5px] text-ink-subtle">
-                          · Click an invoice line or photo box to trace the evidence thread
-                        </span>
-                      </div>
+            {/* Row 1: Accident Photo + Tabbed Policy / Police Report / Invoice card */}
+            <div className="grid grid-cols-1 lg:grid-cols-[1.02fr_1.06fr] gap-3.5 items-stretch">
+              <EvidencePhotoViewer
+                photos={claim.photos}
+                activePhotoId={activePhotoId}
+                onSelectPhoto={setActivePhotoId}
+                annotations={claim.annotations}
+                activeAnnotationId={selectedAnnotationId}
+                onSelectAnnotation={handleSelectAnnotation}
+                correctionMode={correctionMode}
+                onUpdateAnnotation={handleUpdateAnnotation}
+                onAddAnnotation={handleAddAnnotation}
+              />
 
-                      <div className="flex items-center gap-2">
-                        {corrections.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => setShowCorrectionLog(true)}
-                            className="inline-flex items-center gap-1 rounded border border-accent-amber-border bg-accent-amber-soft px-2.5 py-1 text-[11.5px] font-semibold text-accent-amber hover:bg-accent-amber hover:text-white transition-colors"
-                          >
-                            <RotateCcw className="h-3 w-3" />
-                            {corrections.length} Correction{corrections.length === 1 ? "" : "s"}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          aria-pressed={correctionMode}
-                          onClick={() => setCorrectionMode((v) => !v)}
-                          className={clsx(
-                            "inline-flex items-center gap-1.5 rounded-md border px-3 py-1 text-[12px] font-semibold transition-colors",
-                            correctionMode
-                              ? "border-ink bg-ink text-white"
-                              : "border-rule bg-canvas text-ink hover:border-ink"
-                          )}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                          {correctionMode ? "Correction Mode: ON" : "Correction Mode"}
-                        </button>
-                      </div>
-                    </div>
-
-                    {correctionMode && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-accent-amber-border bg-accent-amber-soft px-3.5 py-1.5 text-[11.5px] text-ink">
-                        <span className="flex items-center gap-1.5 font-medium">
-                          <AlertCircle className="h-3.5 w-3.5 text-accent-amber shrink-0" />
-                          Correction Mode active — drag/resize boxes, draw new boxes, rename parts, or edit PDF fields. Originals are preserved.
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setShowCorrectionLog(true)}
-                          className="font-semibold text-accent-amber underline hover:text-ink"
-                        >
-                          View / Export Log
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Two-column Evidence Workspace with Evidence Thread Overlay */}
-                    <div
-                      ref={evidenceOverlayRef}
-                      className="relative grid grid-cols-1 lg:grid-cols-[1.08fr_1fr] items-stretch"
-                    >
-                      {/* LEFT: Accident Photo Viewer (react-konva) */}
-                      <div className="min-w-0 bg-canvas/30">
-                        <EvidencePhotoViewer
-                          photos={claim.photos}
-                          activePhotoId={activePhotoId}
-                          onSelectPhoto={setActivePhotoId}
-                          annotations={claim.annotations}
-                          activeAnnotationId={selectedAnnotationId}
-                          onSelectAnnotation={handleSelectAnnotation}
-                          correctionMode={correctionMode}
-                          onUpdateAnnotation={handleUpdateAnnotation}
-                          onAddAnnotation={handleAddAnnotation}
-                          onActiveBoxAnchor={setPhotoAnchor}
-                          overlayContainerRef={evidenceOverlayRef}
-                        />
-                      </div>
-
-                      {/* RIGHT: Document Evidence Panel (Policy / Police Report / Invoice) */}
-                      <div className="min-w-0 border-t lg:border-t-0 border-rule">
-                        <DocumentEvidencePanel
-                          claim={claim}
-                          activeTab={activeDocTab}
-                          onChangeTab={setActiveDocTab}
-                          selectedInvoiceItemId={selectedInvoiceItemId}
-                          onSelectInvoiceItem={handleSelectInvoiceItem}
-                          selectedClauseId={selectedClauseId}
-                          correctionMode={correctionMode}
-                          onEditField={handleEditExtractedField}
-                          onOpenPdf={(req) => setPdfRequest(req)}
-                          overlayContainerRef={evidenceOverlayRef}
-                          onInvoiceAnchor={setInvoiceAnchor}
-                          onClauseAnchor={setClauseAnchor}
-                        />
-                      </div>
-
-                      {/* Signature Feature #1: Thin SVG Evidence Thread */}
-                      {activeDocTab !== "police_report" && (
-                        <EvidenceThreadOverlay
-                          photoAnchor={photoAnchor}
-                          clauseAnchor={clauseAnchor}
-                          invoiceAnchor={invoiceAnchor}
-                          containerWidth={overlaySize.width}
-                          containerHeight={overlaySize.height}
-                          color={threadColor}
-                        />
-                      )}
-                    </div>
-                  </section>
-
-                  {/* Middle Row: 3 Signature Investigation Panels */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <CarDamageMap
-                      parts={claim.damageMapParts}
-                      activeInvoiceItemId={selectedInvoiceItemId}
-                      onSelectPart={handleSelectMapPart}
-                    />
-                    <ContradictionTimeline
-                      timeline={claim.timeline}
-                      warnings={claim.timelineWarnings}
-                      onOpenSource={(kind) => setPdfRequest({ kind })}
-                    />
-                    <RupeeWaterfall
-                      waterfall={claim.waterfall}
-                      selectedInvoiceItemId={selectedInvoiceItemId}
-                      onSelectStep={handleSelectWaterfallStep}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Bottom Row: 6 What would change this? + 7 Decision Panel */}
-              <div className="grid grid-cols-1 xl:grid-cols-[360px_1fr] gap-3 items-stretch">
-                <WhatWouldChangeThis
-                  invoiceItems={claim.invoiceItems}
-                  selectedInvoiceItemId={selectedInvoiceItemId}
-                  onSelectItem={handleSelectInvoiceItem}
-                />
-                <DecisionPanel
-                  selectedDecision={selectedDecision}
-                  onSelectDecision={setSelectedDecision}
-                  reason={decisionReason}
-                  onChangeReason={setDecisionReason}
-                  recordedDecision={recordedDecision}
-                  onSubmitDecision={handleSubmitDecision}
-                  onOpenSummary={() => setShowSummaryModal(true)}
-                />
-              </div>
+              <DocumentEvidencePanel
+                claim={claim}
+                activeTab={activeDocTab}
+                onChangeTab={setActiveDocTab}
+                selectedInvoiceItemId={selectedInvoiceItemId}
+                onSelectInvoiceItem={handleSelectInvoiceItem}
+                selectedClauseId={selectedClauseId}
+                correctionMode={correctionMode}
+                onEditField={handleEditExtractedField}
+                onOpenPdf={(req) => setPdfRequest(req)}
+              />
             </div>
-          )}
-        </main>
-      </div>
 
-      {/* react-pdf Document Modal */}
+            {/* Row 2: Car Damage Map + Contradiction Timeline + Rupee Waterfall */}
+            <div className="grid grid-cols-1 md:grid-cols-[0.85fr_1.15fr_1.15fr] gap-3.5 items-stretch">
+              <CarDamageMap
+                parts={claim.damageMapParts}
+                activeInvoiceItemId={selectedInvoiceItemId}
+                onSelectPart={handleSelectMapPart}
+              />
+              <ContradictionTimeline
+                timeline={claim.timeline}
+                warnings={claim.timelineWarnings}
+                onOpenSource={(kind) => setPdfRequest({ kind })}
+              />
+              <RupeeWaterfall
+                waterfall={claim.waterfall}
+                selectedInvoiceItemId={selectedInvoiceItemId}
+                onSelectStep={handleSelectWaterfallStep}
+              />
+            </div>
+
+            {/* Row 3: What would change this? + Decision */}
+            <div className="grid grid-cols-1 lg:grid-cols-[0.85fr_2.3fr] gap-3.5 items-stretch pb-4">
+              <WhatWouldChangeThis
+                invoiceItems={claim.invoiceItems}
+                selectedInvoiceItemId={selectedInvoiceItemId}
+                onSelectItem={handleSelectInvoiceItem}
+              />
+              <DecisionPanel
+                selectedDecision={selectedDecision}
+                onSelectDecision={setSelectedDecision}
+                reason={decisionReason}
+                onChangeReason={setDecisionReason}
+                recordedDecision={recordedDecision}
+                onSubmitDecision={handleSubmitDecision}
+                onOpenSummary={() => setShowSummaryModal(true)}
+              />
+            </div>
+          </div>
+        )}
+      </main>
+
       {pdfRequest && (
         <DocumentPdfModal
           doc={claim.documents[pdfRequest.kind]}
@@ -769,7 +648,6 @@ export function InvestigatorWorkspace() {
         />
       )}
 
-      {/* Printable Case Summary Modal */}
       {showSummaryModal && (
         <CaseSummaryModal
           claim={claim}
@@ -781,7 +659,6 @@ export function InvestigatorWorkspace() {
         />
       )}
 
-      {/* Correction Log & Training JSON Export */}
       {showCorrectionLog && (
         <CorrectionLogModal
           entries={corrections}

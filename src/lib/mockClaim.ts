@@ -14,50 +14,28 @@ export function buildWaterfall(
   const steps: WaterfallStep[] = [
     {
       id: "wf-start",
-      label: "Garage Quote",
-      shortLabel: "Garage Quote",
+      label: "Garage bill",
+      shortLabel: "Garage bill",
       amount: garageQuote,
       runningStart: 0,
       runningEnd: garageQuote,
       kind: "start",
-      evidenceRef: "INV-2026-4419 (Total billed)",
+      evidenceRef: "INV-2026-4419 (total billed)",
     },
   ];
 
-  // Order deductions cleanly: Headlight -> Right Fender -> Other deductions
-  const deductionOrder = [
-    {
-      id: "wf-headlight",
-      itemId: "inv-headlight",
-      label: "Headlight Assembly deduction",
-      shortLabel: "Headlight",
-    },
-    {
-      id: "wf-fender",
-      itemId: "inv-fender",
-      label: "Right Fender deduction",
-      shortLabel: "Fender",
-    },
-    {
-      id: "wf-other",
-      itemId: "inv-other",
-      label: "Other deductions (Consumables & dep.)",
-      shortLabel: "Other",
-    },
-  ];
-
+  // Dynamically include every deducted invoice line with its full part name and reason
+  const deductedItems = invoiceItems.filter((item) => item.deductionAmount > 0);
   let totalDeductions = 0;
-  for (const entry of deductionOrder) {
-    const item = invoiceItems.find((i) => i.id === entry.itemId);
-    if (!item || item.deductionAmount <= 0) continue;
+  for (const item of deductedItems) {
     const start = running;
     const end = running - item.deductionAmount;
     running = end;
     totalDeductions += item.deductionAmount;
     steps.push({
-      id: entry.id,
-      label: entry.label,
-      shortLabel: entry.shortLabel,
+      id: `wf-${item.id}`,
+      label: item.description,
+      shortLabel: item.description,
       amount: -item.deductionAmount,
       runningStart: start,
       runningEnd: end,
@@ -68,22 +46,23 @@ export function buildWaterfall(
           ? "Clause 15.2"
           : item.linkedClauseId === "clause-14-1"
             ? "Clause 14.1"
-            : "Clause 12.3",
-      evidenceRef: `${item.description} · ${
-        item.partCode ?? "No part code"
-      }`,
+            : item.linkedClauseId === "clause-12-3"
+              ? "Clause 12.3"
+              : undefined,
+      evidenceRef: item.partCode ?? "No part code on invoice",
+      reason: item.deductionReason,
     });
   }
 
   steps.push({
     id: "wf-end",
-    label: "Net Payable Amount",
-    shortLabel: "Net Payable",
+    label: "We can pay (estimate)",
+    shortLabel: "We can pay (estimate)",
     amount: running,
     runningStart: 0,
     runningEnd: running,
     kind: "end",
-    evidenceRef: "Reconciled from verified invoice lines",
+    evidenceRef: "After the deductions above",
   });
 
   return {
@@ -98,7 +77,7 @@ export function createInitialUploadSlots(): UploadSlotState[] {
   return [
     {
       id: "damage_photos",
-      label: "Damage Photos",
+      label: "Damage photos",
       required: true,
       multiple: true,
       accept: "image/jpeg,image/png,image/webp,image/svg+xml",
@@ -148,7 +127,7 @@ export function createInitialUploadSlots(): UploadSlotState[] {
     },
     {
       id: "policy_pdf",
-      label: "Insurance Policy",
+      label: "Insurance policy",
       required: true,
       multiple: false,
       accept: "application/pdf,.pdf",
@@ -167,7 +146,7 @@ export function createInitialUploadSlots(): UploadSlotState[] {
     },
     {
       id: "police_report_pdf",
-      label: "Police Report",
+      label: "Police report",
       required: true,
       multiple: false,
       accept: "application/pdf,.pdf",
@@ -186,7 +165,7 @@ export function createInitialUploadSlots(): UploadSlotState[] {
     },
     {
       id: "repair_invoice_pdf",
-      label: "Repair Invoice",
+      label: "Repair invoice",
       required: true,
       multiple: false,
       accept: "application/pdf,.pdf",
@@ -205,7 +184,7 @@ export function createInitialUploadSlots(): UploadSlotState[] {
     },
     {
       id: "pre_policy_photo",
-      label: "Pre-Policy Inspection",
+      label: "Pre-policy inspection",
       required: false,
       multiple: true,
       accept: "image/jpeg,image/png,image/webp",
@@ -228,17 +207,17 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
       linkedAnnotationId: "ann-headlight",
       linkedClauseId: "clause-12-3",
       deductionReason:
-        "OEM vs aftermarket part origin not substantiated in attached invoice. Needs manual verification under Clause 12.3.",
+        "The invoice doesn't say whether this headlight is a genuine maker part or an aftermarket one. Please check before paying.",
       pdfPage: 1,
       pdfHighlight: { top: 0.34, left: 0.08, width: 0.84, height: 0.055 },
       whatWouldChange: {
-        title: "To approve Headlight Assembly (₹18,500), provide:",
+        title: "To pay for Headlight Assembly (RH) (₹18,500), we'd need:",
         requiredEvidence: [
-          "Authorised OEM part invoice or policy addendum covering non-OEM replacements.",
-          "Clear cross-reference linking the replacement assembly to Clause 12.3 (Accidental Damage).",
-          "Post-repair fitting photograph showing visible part serial etching.",
+          "A bill showing it's a genuine Toyota part, or a policy note covering aftermarket parts.",
+          "A clear link showing the damage came from this accident (Clause 12.3).",
+          "A photo after repair showing the part number.",
         ],
-        clauseRef: "Clause 12.3 – Accidental Damage",
+        clauseRef: "Clause 12.3 · Accidental damage",
         potentialRecovery: 18500,
       },
     },
@@ -267,16 +246,16 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
       linkedAnnotationId: "ann-fender",
       linkedClauseId: "clause-14-1",
       deductionReason:
-        "Full panel repaint billed, but photo evidence shows mild edge scuffing (0.79 confidence). Needs review under Clause 14.1.",
+        "The garage billed for repainting the whole fender, but the photos only show a light scuff on the edge (79% sure). Worth a closer look.",
       pdfPage: 1,
       pdfHighlight: { top: 0.46, left: 0.08, width: 0.84, height: 0.055 },
       whatWouldChange: {
-        title: "To approve Right Fender Painting (₹8,500), provide:",
+        title: "To pay for Right Fender Painting (₹8,500), we'd need:",
         requiredEvidence: [
-          "Close-up pre-repair photo under raking light showing crease/paint breach across full panel.",
-          "Bodyshop paint-depth gauge report or colour-matching justification note.",
+          "A close-up photo before repair showing a crease or paint damage across the panel.",
+          "A paint-thickness check or a short note from the garage explaining why a full repaint was needed.",
         ],
-        clauseRef: "Clause 14.1 – Partial Paint & Depreciation",
+        clauseRef: "Clause 14.1 · Partial paint and depreciation",
         potentialRecovery: 8500,
       },
     },
@@ -319,16 +298,16 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
       linkedAnnotationId: null,
       linkedClauseId: "clause-15-2",
       deductionReason:
-        "Unitemised consumables and aftermarket trim without part code. Excluded pending bill breakup under Clause 15.2.",
+        "Consumables and aftermarket trim are lumped together with no part codes or breakup, so we've left them out for now.",
       pdfPage: 1,
       pdfHighlight: { top: 0.64, left: 0.08, width: 0.84, height: 0.055 },
       whatWouldChange: {
-        title: "To approve Aftermarket Trim & Consumables (₹10,700), provide:",
+        title: "To pay for Aftermarket Trim & Consumables (₹10,700), we'd need:",
         requiredEvidence: [
-          "Itemised breakdown separating standard clips/sealants from non-covered consumables.",
-          "Confirmation of Nil-Depreciation / Consumables add-on endorsement (if active).",
+          "An itemised list separating basic clips and sealants from anything not covered.",
+          "Confirmation that the policy includes a consumables add-on.",
         ],
-        clauseRef: "Clause 15.2 – Consumables & Exclusions",
+        clauseRef: "Clause 15.2 · Consumables and exclusions",
         potentialRecovery: 10700,
       },
     },
@@ -373,19 +352,19 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
     photos: [
       {
         id: "photo-main",
-        label: "Front RH 3/4 View",
+        label: "Front right 3/4 view",
         url: "/images/corolla-damage-main.svg",
         capturedAt: "12 Dec 2026, 16:20 IST",
-        cameraMeta: "EXIF: 4032×3024 · GPS Verified",
+        cameraMeta: "4032×3024 · location checked",
         width: 1200,
         height: 800,
       },
       {
         id: "photo-closeup",
-        label: "Fender & Arch Close-up",
+        label: "Fender and wheel arch close-up",
         url: "/images/corolla-damage-closeup.svg",
         capturedAt: "12 Dec 2026, 16:23 IST",
-        cameraMeta: "EXIF: 4032×3024 · GPS Verified",
+        cameraMeta: "4032×3024 · location checked",
         width: 1200,
         height: 800,
       },
@@ -393,7 +372,7 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
     annotations: [
       {
         id: "ann-headlight",
-        partName: "Headlight",
+        partName: "Headlight Assembly",
         damageType: "Cracked lens & housing",
         severity: "severe",
         confidence: 0.96,
@@ -470,23 +449,23 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
       {
         id: "clause-12-3",
         code: "Clause 12.3",
-        title: "Accidental Damage",
+        title: "Accidental damage",
         summary:
-          "Covers repair cost for external accidental damages excluding normal wear and tear.",
+          "Covers repairs for accidental damage from outside impact, not normal wear and tear.",
         fullText:
           "Section I – Own Damage (Clause 12.3): The Company will indemnify the Insured against loss or damage to the vehicle insured hereunder by accidental external means. Standard OEM-equivalent replacement parts are covered subject to policy limits, while aftermarket upgrades require prior written endorsement.",
         pageNumber: 1,
         pdfHighlight: { top: 0.43, left: 0.08, width: 0.84, height: 0.12 },
         status: "check_manually",
         checkManuallyReason:
-          "Coverage for aftermarket parts not clearly mentioned in schedule.",
+          "The policy doesn't clearly say whether aftermarket parts are covered. Please check the schedule.",
       },
       {
         id: "clause-14-1",
         code: "Clause 14.1",
-        title: "Partial Paint & Depreciation",
+        title: "Partial paint and depreciation",
         summary:
-          "Painting costs apply only where bare substrate or structural deformation is photo-verified.",
+          "Full panel painting is only paid when the photos show a crease, dent, or paint damage past a small scuff.",
         fullText:
           "Clause 14.1 – Painting & Surface Refinishing: Complete panel repainting is admissible solely where impact photographs establish clear crease, fracture, or paint breach exceeding 25% of panel surface area. Mild surface scuffs qualify for spot correction only.",
         pageNumber: 1,
@@ -496,9 +475,9 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
       {
         id: "clause-15-2",
         code: "Clause 15.2",
-        title: "Consumables & Exclusions",
+        title: "Consumables and exclusions",
         summary:
-          "Excludes unitemised consumables, clips, and cosmetic trim unless covered by add-on.",
+          "Doesn't cover unitemised consumables, clips, or cosmetic trim unless there's an add-on for them.",
         fullText:
           "Clause 15.2 – General Exclusions: Unitemised garage consumables, non-essential trim accessories, and normal wear-and-tear items are excluded from settlement unless accompanied by an active Consumables Protect endorsement and part-level GST breakup.",
         pageNumber: 1,
@@ -509,7 +488,7 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
     policyFields: [
       {
         id: "pf-coverage",
-        label: "Coverage Type",
+        label: "Coverage type",
         value: "Comprehensive",
         confidence: 0.99,
         needsManualCheck: false,
@@ -520,7 +499,7 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
       },
       {
         id: "pf-policy-no",
-        label: "Policy Number",
+        label: "Policy number",
         value: "POL-TN-2026-884120",
         confidence: 0.98,
         needsManualCheck: false,
@@ -531,7 +510,7 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
       },
       {
         id: "pf-aftermarket",
-        label: "Aftermarket Parts Endorsement",
+        label: "Aftermarket parts cover",
         value: null,
         confidence: null,
         needsManualCheck: true,
@@ -543,7 +522,7 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
     policeReportFields: [
       {
         id: "pr-date",
-        label: "Accident Date",
+        label: "Accident date",
         value: "12 Dec 2026",
         confidence: 0.97,
         needsManualCheck: false,
@@ -554,7 +533,7 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
       },
       {
         id: "pr-time",
-        label: "Accident Time",
+        label: "Accident time",
         value: "14:30 IST",
         confidence: 0.94,
         needsManualCheck: false,
@@ -565,7 +544,7 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
       },
       {
         id: "pr-location",
-        label: "Accident Location",
+        label: "Accident location",
         value: "OMR Junction, Thoraipakkam, Chennai",
         confidence: 0.91,
         needsManualCheck: false,
@@ -577,7 +556,7 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
       },
       {
         id: "pr-reg",
-        label: "Vehicle Registration",
+        label: "Vehicle registration",
         value: "TN07BX4821",
         confidence: 0.99,
         needsManualCheck: false,
@@ -588,7 +567,7 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
       },
       {
         id: "pr-odometer",
-        label: "Odometer Reading",
+        label: "Odometer reading",
         value: null,
         confidence: null,
         needsManualCheck: true,
@@ -598,7 +577,7 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
       },
       {
         id: "pr-driver-dl",
-        label: "Driver Licence Expiry",
+        label: "Driver licence expiry",
         value: "08 Nov 2029",
         confidence: 0.72,
         needsManualCheck: true,
@@ -611,46 +590,46 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
     damageMapParts: [
       {
         id: "dm-headlight-rh",
-        name: "Headlight (RH)",
+        name: "Headlight Assembly (RH)",
         zone: "headlight_rh",
         category: "seen_and_billed",
         linkedAnnotationId: "ann-headlight",
         linkedInvoiceItemId: "inv-headlight",
-        note: "Severe crack visible in photo; billed ₹18,500 (reviewing OEM origin).",
+        note: "Cracked lens clearly visible in the photo. Billed ₹18,500 — still checking if it's a genuine part.",
       },
       {
         id: "dm-front-bumper",
-        name: "Front Bumper",
+        name: "Front Bumper Repair",
         zone: "front_bumper",
         category: "seen_and_billed",
         linkedAnnotationId: "ann-bumper",
         linkedInvoiceItemId: "inv-bumper",
-        note: "Medium deformation seen & billed ₹22,000.",
+        note: "Scrapes and dent match the photo. Billed ₹22,000.",
       },
       {
         id: "dm-radiator",
-        name: "Radiator Support",
+        name: "Radiator Support Panel",
         zone: "radiator",
         category: "seen_and_billed",
         linkedAnnotationId: "ann-headlight",
         linkedInvoiceItemId: "inv-radiator",
-        note: "Aligned with upper front-right impact zone; billed ₹28,800.",
+        note: "Lines up with the front-right hit. Billed ₹28,800.",
       },
       {
         id: "dm-fender-rh",
-        name: "Right Fender",
+        name: "Right Fender Painting",
         zone: "fender_rh",
         category: "billed_not_seen",
         linkedAnnotationId: "ann-fender",
         linkedInvoiceItemId: "inv-fender",
-        note: "Full repaint billed (₹8,500), but only mild edge scuff detected (0.79).",
+        note: "Billed ₹8,500 for a full repaint, but only a light edge scuff shows in the photo (79% sure).",
       },
       {
         id: "dm-door-lh",
         name: "Left Door Trim",
         zone: "door_lh",
         category: "not_billed",
-        note: "Pre-existing minor rub mark noted visually; not billed on invoice.",
+        note: "Light older rub mark spotted, not on the invoice.",
       },
     ],
     timeline: [
@@ -658,25 +637,25 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
         id: "tl-police",
         source: "Police Report",
         documentKind: "police_report",
-        timestampLabel: "12-12-2026",
+        timestampLabel: "12 Dec 2026",
         dateISO: "2026-12-12T14:30:00+05:30",
         sublabel: "14:30 IST",
         status: "verified",
       },
       {
         id: "tl-photo",
-        source: "Photo Timestamp",
+        source: "Accident Photo",
         documentKind: "photo",
-        timestampLabel: "12-12-2026",
+        timestampLabel: "12 Dec 2026",
         dateISO: "2026-12-12T16:20:00+05:30",
-        sublabel: "16:20 IST (EXIF)",
+        sublabel: "16:20 IST",
         status: "verified",
       },
       {
         id: "tl-invoice",
-        source: "Invoice Date",
+        source: "Invoice",
         documentKind: "invoice",
-        timestampLabel: "13-12-2026",
+        timestampLabel: "13 Dec 2026",
         dateISO: "2026-12-13T10:15:00+05:30",
         sublabel: "10:15 IST",
         status: "needs_review",
@@ -686,11 +665,11 @@ export function getSampleClaimAnalysis(): ClaimAnalysis {
     timelineWarnings: [
       {
         id: "warn-date",
-        title: "Date Mismatch: Invoice is 1 day later than photos.",
+        title: "Invoice is 1 day later than photos.",
         detail:
-          "Repair invoice INV-2026-4419 is timestamped 13 Dec 2026, 10:15 IST, while damage photos were captured 12 Dec 2026, 16:20 IST. Confirm garage intake date and overnight storage record.",
+          "Invoice INV-2026-4419 is dated 13 Dec 2026 (10:15), while the photos were taken 12 Dec 2026 (16:20). Check when the car reached the garage and whether it stayed overnight.",
         severity: "red",
-        statusLabel: "Needs Review",
+        statusLabel: "Please check this",
       },
     ],
     waterfall,

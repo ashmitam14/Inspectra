@@ -1,14 +1,7 @@
 "use client";
 
 import React from "react";
-import {
-  ShieldAlert,
-  Camera,
-  Receipt,
-  AlertTriangle,
-  Clock,
-  CheckCircle2,
-} from "lucide-react";
+import { FileText, Camera, FileSpreadsheet, AlertTriangle } from "lucide-react";
 import clsx from "clsx";
 import type { ClaimAnalysis, DocumentKind } from "@/types/claim";
 
@@ -26,36 +19,20 @@ export function ContradictionTimeline({
   return (
     <section
       aria-labelledby="timeline-heading"
-      className="flex flex-col rounded-md border border-rule bg-paper p-3.5"
+      className="flex flex-col rounded-lg border border-[#DCE3EC] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] h-full"
     >
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <div className="flex items-center gap-2">
-          <Clock className="h-4 w-4 text-ink shrink-0" />
-          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-white tabular-nums">
-            4
-          </span>
-          <h2
-            id="timeline-heading"
-            className="text-[13.5px] font-bold text-ink tracking-tight"
-          >
-            Contradiction Timeline
-          </h2>
-        </div>
-        <span className="rounded border border-accent-amber-border bg-accent-amber-soft px-2 py-0.5 text-[10.5px] font-semibold text-accent-amber whitespace-nowrap">
-          Needs Review
-        </span>
-      </div>
+      <h2
+        id="timeline-heading"
+        className="text-[14.5px] font-bold tracking-tight text-[#0F172A] mb-3"
+      >
+        Contradiction Timeline
+      </h2>
 
-      {/* Horizontal ruled timeline */}
+      {/* Horizontal 3-node timeline matching mockup */}
       <div className="relative py-2 my-auto">
-        {/* Connecting horizontal line */}
+        {/* Horizontal connecting rail */}
         <div
-          className="absolute top-[24px] left-[16%] right-[16%] h-[2px] bg-rule"
-          aria-hidden="true"
-        />
-        {/* Amber/red highlight segment between photo & invoice */}
-        <div
-          className="absolute top-[24px] left-[50%] right-[16%] h-[2px] bg-accent-red"
+          className="absolute top-[28px] left-[16%] right-[16%] h-[2px] bg-[#94A3B8]"
           aria-hidden="true"
         />
 
@@ -63,10 +40,10 @@ export function ContradictionTimeline({
           {timeline.map((event) => {
             const Icon =
               event.documentKind === "police_report"
-                ? ShieldAlert
+                ? FileText
                 : event.documentKind === "photo"
                   ? Camera
-                  : Receipt;
+                  : FileSpreadsheet;
             const isFlagged = event.status === "needs_review";
             const clickable =
               event.documentKind !== "photo" && Boolean(onOpenSource);
@@ -85,40 +62,32 @@ export function ContradictionTimeline({
                     }
                   }}
                   className={clsx(
-                    "relative z-10 flex h-8 w-8 items-center justify-center rounded-md border transition-colors",
-                    isFlagged
-                      ? "border-accent-red bg-accent-red text-white hover:bg-[#A62E25]"
-                      : "border-ink bg-ink text-white hover:bg-[#1E3156]",
-                    !clickable && "cursor-default"
+                    "relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white shadow-sm transition-transform hover:scale-105",
+                    isFlagged ? "bg-[#DC2626]" : "bg-[#2563EB]",
+                    !clickable && "cursor-default hover:scale-100"
                   )}
                   title={
                     clickable
                       ? `Open ${event.source} PDF`
-                      : `${event.source} EXIF metadata`
+                      : `${event.source}`
                   }
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-4.5 w-4.5 text-white" />
                 </button>
-                <div className="mt-2 text-[11.5px] font-bold text-ink leading-tight">
+
+                <div
+                  className={clsx(
+                    "mt-2 text-[13px] font-bold leading-tight",
+                    isFlagged ? "text-[#B91C1C]" : "text-[#0F172A]"
+                  )}
+                >
                   {event.source}
                 </div>
-                <div className="font-mono text-[11px] font-medium text-ink-muted tabular-nums mt-0.5">
+                <div className="mt-0.5 text-[12px] font-medium text-[#1E293B] tabular-nums">
                   {event.timestampLabel}
                 </div>
-                <div className="font-mono text-[10.5px] text-ink-subtle tabular-nums">
-                  {event.sublabel}
-                </div>
-                <div className="mt-1">
-                  {isFlagged ? (
-                    <span className="inline-flex items-center gap-0.5 rounded bg-accent-red-soft border border-accent-red-border px-1.5 py-0.5 text-[9.5px] font-semibold text-accent-red">
-                      Needs Review
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-0.5 text-[9.5px] font-semibold text-accent-green">
-                      <CheckCircle2 className="h-2.5 w-2.5" />
-                      Aligned
-                    </span>
-                  )}
+                <div className="text-[11.5px] text-[#475569] tabular-nums">
+                  {event.sublabel.replace(" IST", "")}
                 </div>
               </div>
             );
@@ -126,26 +95,19 @@ export function ContradictionTimeline({
         </div>
       </div>
 
-      {/* Warning banner — strictly "Needs Review", never fraud verdict */}
-      <div className="mt-3 space-y-1.5">
+      {/* Warm amber warning bar matching mockup */}
+      <div className="mt-3 space-y-2">
         {warnings.map((w) => (
           <div
             key={w.id}
             role="status"
-            className={clsx(
-              "rounded-md border px-2.5 py-2 flex items-start gap-2 text-[11.5px]",
-              w.severity === "red"
-                ? "border-accent-red-border bg-accent-red-soft text-accent-red"
-                : "border-accent-amber-border bg-accent-amber-soft text-accent-amber"
-            )}
+            className="flex items-center gap-2 rounded-md border border-[#FDE68A] bg-[#FEF3C7] px-3 py-2 text-[12.5px] text-[#1E293B]"
           >
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-            <div className="leading-snug">
-              <span className="font-bold">{w.title}</span>{" "}
-              <span className="text-[10.5px] font-semibold underline decoration-dotted">
-                ({w.statusLabel})
-              </span>
-            </div>
+            <AlertTriangle className="h-4 w-4 shrink-0 text-[#D97706]" />
+            <span>
+              <strong className="font-bold">Date mismatch:</strong>{" "}
+              {w.title}
+            </span>
           </div>
         ))}
       </div>
